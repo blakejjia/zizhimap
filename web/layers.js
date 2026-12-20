@@ -30,7 +30,7 @@ function terrainLayers(){
 }
 const modernLayers=['channels','streams','courses']
 function riverOpacity(detail){
-  return ramp(6,['step',['get','rank'],.84,3,.58],7,['case',['get','dated'],.88,detail?0:.58])
+  return ramp(6,['step',['get','rank'],.84,3,.58],7,detail?0:['case',['get','dated'],.88,.58])
 }
 function waterLayers(){
   map.addSource('water',geo(waters(atlas)))
@@ -67,6 +67,20 @@ function placeLayers(){
   label('country','countries',compact()?18:22,ink,{filter:kind('country')},
     {'text-letter-spacing':.08,'text-variable-anchor':['center','bottom','top','left','right']})
 }
+function transportLayers(){
+  map.addSource('transport',geo(collection([])))
+  const along={'symbol-placement':'line','symbol-spacing':320,'text-keep-upright':true}
+  label('riverNames','water',13,'#176595',{filter:kind('hidden'),minzoom:5,maxzoom:7},along)
+  const road={filter:kind('road'),minzoom:4,maxzoom:9,layout:{'line-join':'round','line-cap':'round'}}
+  layer('roadEdge','line','transport',{'line-color':'#fff9e8','line-width':ramp(4,2.6,8,5),'line-opacity':.86},road)
+  layer('road','line','transport',{'line-color':'#ad6829','line-width':ramp(4,1.2,8,2.6),'line-dasharray':[5,1.8]},road)
+  label('roadName','transport',13,'#81461e',{filter:kind('road'),minzoom:5,maxzoom:9},along)
+  for(const [type,glyph,color] of [['depot','●','#86551e'],['ferry','◆','#126688']]){
+    const spec={filter:kind(type),minzoom:4,maxzoom:10}
+    label(type,'transport',17,color,spec,{'text-field':glyph,'text-offset':[0,.8],'text-allow-overlap':true})
+    label(type+'Name','transport',13,color,spec,{'text-anchor':'top','text-offset':[0,1.65]})
+  }
+}
 function installLayers(){
   map.addSource('land',geo(collection(atlas.land.map(g=>feature(g)))))
   layer('land','fill','land',{'fill-color':'#fff','fill-outline-color':'#83bddc'})
@@ -76,12 +90,13 @@ function installLayers(){
     'line-width':byKind('neighbor',.8,1.45),'line-opacity':.72})
   terrainLayers()
   waterLayers()
+  transportLayers()
   placeLayers()
   siteLayers()
   installEvents()
 }
 const groups={
   政权疆域:['realm','border','country','neighbor'],山地阴影:['overview','relief'],
-  河流湖泊:['lakes','rivers'],城址复原:['walls','outlines','gates','siteNames','gateNames'],
+  河流湖泊:['lakes','rivers','riverNames'],古道示意:['roadEdge','road','roadName'],军需渡口:['depot','depotName','ferry','ferryName'],城址复原:['walls','outlines','gates','siteNames','gateNames'],
   历史事件:['events','clusters'],都城:['capital','capitalName'],城邑:['city','cityName'],关隘:['pass','passName']
 }

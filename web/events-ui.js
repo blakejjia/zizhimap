@@ -53,7 +53,7 @@ function installEvents(){
     layout:{'icon-image':['case',cluster,'',['get','icon']],
       'icon-offset':[20,-21],'icon-size':compact()?.94:.8,'icon-padding':1,
       'symbol-sort-key':['case',cluster,0,['get','order']],
-      'text-field':['case',cluster,['to-string',['get','total']],['>', ['get','count'],1],['to-string',['get','count']],''],
+      'text-field':['case',cluster,['to-string',['get','total']],['>', ['get','count'],1],['concat',['get','approx'],['to-string',['get','count']]],['get','approx']],
       'text-font':['Arial','sans-serif'],'text-size':14,'text-offset':['case',cluster,['literal',[0,0]],['literal',[2,-1.9]]],
       'text-allow-overlap':true}})
   map.addSource('selection',geo(collection([])))
@@ -67,11 +67,11 @@ let pinKey='',visibleGroups=new Map()
 function refreshEvents(){
   if(!previous)return
   const min=density===2?1:Math.min(5,Math.max(1,8-Math.floor(map.getZoom())-density))
-  visibleGroups=groupEvents(previous.events,chronicle.places,min,Object.keys(tones).filter(k=>options[k]))
+  visibleGroups=groupEvents(previous.events,mapPlaces,min,Object.keys(tones).filter(k=>options[k]))
   const pins=Array.from(visibleGroups,([id,list])=>{
-    const p=chronicle.places[id],s=list[0]
-    return point(siteLocation(p.name,year,p.coord),{id,icon:'ink-'+s.type,count:list.length,order:6-s.importance,
-      title:list.length>1?p.name+' · '+list.length+' 条纪事':s.title})
+    const p=mapPlaces[id],s=list[0]
+    return point(siteLocation(p.name,year,p.coord),{id,approx:p.approx?'≈':'',icon:'ink-'+s.type,count:list.length,order:6-s.importance,
+      title:p.approx?p.name+' · '+p.approx:list.length>1?p.name+' · '+list.length+' 条纪事':s.title})
   })
   const key=JSON.stringify(pins)
   if(key!==pinKey)map.getSource('events').setData(collection(pins))

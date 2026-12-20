@@ -71,7 +71,7 @@ test('city outlines: closed rings, chronology and matching browser exports',()=>
  }
 })
 
-const {waters,historicalView,recentYears}=require('./web/geography')
+const {waters,recentYears}=require('./web/geography')
 test('historical water keeps chronology and closed polygon rings',()=>{
  const data=waters(atlas).features
  const sources=[...atlas.paleoSea,...atlas.lakes,...atlas.rivers]
@@ -86,11 +86,7 @@ test('historical water keeps chronology and closed polygon rings',()=>{
    for(const y of years)assert.equal(p.start<=y&&y<p.end,visibleAt(sources[i],y))
  })
 })
-test('historical deltas take precedence over modern water, including partial views',()=>{
- assert.equal(historicalView([[116,34],[118,35]]),true)
- assert.equal(historicalView([[122,31],[123,32]]),true)
- assert.equal(historicalView([[108,34],[109,35]]),false)
-})
+
 test('recent years reuse snapshots and evict least recently viewed',()=>{
  const get=recentYears(year=>({year}),2)
  const first=get(-206),second=get(-205)
@@ -135,4 +131,63 @@ test('period polygons respect interior holes',()=>{
  assert.ok(containsPoint(shape,[3,3]))
  assert.ok(!containsPoint(shape,[1.5,1.5]))
  assert.ok(!containsPoint(shape,[5,5]))
+})
+
+test('Qin and Han navigation follows annal order across the tenth-month new year',()=>{
+ const order=scenes.map(e=>e.id)
+ for(const row of [
+   ['dazexiang-uprising','chen-wang','liu-rise'],
+   ['dingtao-battle-xiangliang-death','huaiwang-pact','julu-battle','yaoguan-lantian'],
+   ['wuguan-capture','wangyigong-coup','ziying-kill-zhaogao','yaoguan-lantian','march-bashang'],
+   ['yidi-assassination','pengcheng-battle','suishui-lingbi-rout','xingyang-retreat-aocang','feiqiu-fall'],
+   ['jingxing-battle','xingyang-defense','chenggao-fall-204','xiuwu-takeover'],
+   ['guling-battle','gaixia-battle','liubang-emperor','nangong'],
+   ['qixi-battle-yingbu-end','return-pei','liubang-death','huidi-accession'],
+   ['lvtong-yan-king','lvhou-death','zhoubo-seize-north-army','enter-weiyang','wendi-selected-weiqiao']
+ ]){
+   let previous=-1
+   for(const id of row){
+     const index=order.indexOf(id)
+     assert.ok(index>previous,id)
+     previous=index
+   }
+ }
+ assert.equal(scenes.find(x=>x.id==='huaiwang-pact').year,-208)
+})
+test('Qin and Han transport and regional pins leave original coordinates untouched',()=>{
+ const {inQinHan,displayPlaces,transportFeatures}=require('./web/transport')
+ const shown=displayPlaces(places)
+ assert.deepEqual([-211,-210,-180,-179].map(inQinHan),[false,true,true,false])
+ assert.equal(places.gaixia.coord,undefined)
+ assert.match(shown.gaixia.approx,/示意/)
+ for(const e of scenes.filter(e=>inQinHan(e.year)&&e.importance>=4)){
+   const p=shown[e.placeIds[0]]
+   assert.ok(p?.coord?.every(Number.isFinite),e.id)
+ }
+ const {features}=transportFeatures(shown)
+ for(const [kind,count] of Object.entries({road:6,depot:3,ferry:4})){
+   const rows=features.filter(f=>f.properties.kind===kind)
+   assert.equal(rows.length,count)
+   for(const f of rows){
+     if(kind!=='road')assert.ok(places[f.properties.link])
+     const coords=kind==='road'?f.geometry.coordinates:[f.geometry.coordinates]
+     for(const pair of coords)assert.ok(pair.length===2&&pair.every(Number.isFinite))
+   }
+ }
+})
+test('modern river detail replaces even dated lines at close zoom and falls back offline',()=>{
+ const vm=require('node:vm')
+ const context=vm.createContext({})
+ vm.runInContext(require('node:fs').readFileSync('web/layers.js','utf8'),context)
+ assert.equal(context.riverOpacity(true).at(-1),0)
+ assert.equal(context.riverOpacity(false).at(-1)[2],.88)
+})
+test('independent biographical stops resolve to events in chronological order',async()=>{
+ const {footprints}=await import('./scripts/footprints.mjs')
+ const people=footprints({events:scenes,places})
+ assert.equal(Object.keys(people).length,5)
+ for(const rows of Object.values(people)){
+   assert.ok(rows.length>0)
+   rows.forEach((r,i)=>assert.ok(!i||r.year>=rows[i-1].year,r.eventId))
+ }
 })

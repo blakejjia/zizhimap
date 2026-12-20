@@ -69,7 +69,7 @@ function identify(name,coord){
   })
 }
 function placeFor(id){
-  const p=chronicle.places[id]
+  const p=mapPlaces[id]
   const f=previous.places.find(f=>f.properties.id===id)
   const period=p.periods?.find(t=>visibleAt(t,year))
   return {...f?.properties,...p,...period,id,coord:f?.geometry.coordinates||siteLocation(p.name,year,p.coord)}
@@ -176,8 +176,9 @@ function overview(){
     nav.append(button(arrow+yearLabel(y),()=>choose(y),null,'跳至有纪事的年份 '+yearLabel(y)))
 }
 function placePanel(p){
-  const label={city:'城邑',pass:'关隘',capital:'都城',country:'政权',neighbor:'邻国'}[p.kind]||(p.site?'城址复原':'地点')
+  const label={depot:'军事后勤',ferry:'渡口',city:'城邑',pass:'关隘',capital:'都城',country:'政权',neighbor:'邻国'}[p.kind]||(p.site?'城址复原':'地点')
   bodyPanel.append(node('small',[label,p.polity,p.admin].filter(Boolean).join(' · ')),node('h1',p.name))
+  if(p.approx)paragraph(p.approx)
   if(p.modern)paragraph('今 '+p.modern)
   if(p.coord&&!p.polity&&!['country','neighbor'].includes(p.kind)){
     const regions=frame.polities.filter(r=>containsPoint(atlas.shapes[r.shape],p.coord))
@@ -206,6 +207,7 @@ function eventPanel(s){
   const meta=node('small',[category,label,s.dateLabel,s.reference?.volume&&'通鉴卷'+s.reference.volume].filter(Boolean).join(' · '))
   meta.prepend(badge(s.type))
   bodyPanel.append(meta,node('h1',s.title))
+  if(mapPlaces[s.placeIds[0]]?.approx)paragraph(mapPlaces[s.placeIds[0]].approx)
   paragraph(s.summary)
   if(s.parties?.length)paragraph(s.parties.join(' · '))
   if(s.people?.length)paragraph('人物　'+s.people.join('、'))
@@ -260,14 +262,14 @@ function renderPanel(){
   }
 }
 
-const targets=['events','places','sites','countries']
+const targets=['events','places','sites','transport','countries']
 let interactiveLayers
 function hit(e){
   const find=area=>{
     const hits=map.queryRenderedFeatures(area,{layers:interactiveLayers})
     for(const source of targets){
       const f=hits.find(f=>{
-        if(f.source!==source)return false
+        if(f.source!==source||f.properties.kind==='road')return false
         if(f.layer.id==='cityName'&&map.getZoom()<=4)return false
         if(source!=='events'||f.properties.cluster)return true
         // The padded symbol box also contains the city anchor. Leave that tap for the city.
@@ -300,6 +302,10 @@ map.on('click',async e=>{
     if(!list)return
     if(list.length===1)return openEvent(list[0])
     return openPlace(placeFor(p.id))
+  }
+  if(f.source==='transport'){
+    const site=placeFor(p.link)
+    return openPlace({...site,coord,name:p.name,kind:p.kind,summary:p.summary,range:'秦汉交通示意 · 位置取附近地点'})
   }
   const id=p.id||(f.source!=='countries'?identify(p.name,coord):undefined)
   openPlace({...p,...(id&&chronicle.places[id]?placeFor(id):{}),id,coord})

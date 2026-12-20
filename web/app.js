@@ -1,4 +1,4 @@
-const scenes=chronicle.events
+const scenes=chronicle.events, mapPlaces=displayPlaces(chronicle.places)
 const $=id=>document.getElementById(id)
 const compact=()=>innerWidth<=760
 // MapLibre's 512 px world tiles give the old 256 px camera scale at zoom - 1.
@@ -36,7 +36,7 @@ function useDetail(enabled){
   map.setPaintProperty('rivers','line-opacity',riverOpacity(enabled))
 }
 function updateWaterView(){
-  const show=options.河流湖泊&&map.getZoom()>=7&&!historicalView(map.getBounds().toArray())
+  const show=options.河流湖泊&&map.getZoom()>=7
   if(show===modernVisible)return
   modernVisible=show
   for(const id of modernLayers)map.setLayoutProperty(id,'visibility',show?'visible':'none')
@@ -59,10 +59,15 @@ const snapshotAt=recentYears(y=>{
   for(const p of period.era.cities)place(p,capitalAt(p,y)?'capital':'city')
   for(const p of atlas.passes)place(p,'pass')
   const dates=[...atlas.paleoSea,...atlas.lakes,...atlas.rivers]
-  return {...period,places,placeKey:JSON.stringify(places),waterKey:dates.map(d=>+visibleAt(d,y)).join(''),events}
+  return {...period,places,transport:inQinHan(y),placeKey:JSON.stringify(places),waterKey:dates.map(d=>+visibleAt(d,y)).join(''),events}
 })
 let previous
 function syncYear(period){
+  const active=period.transport
+  if(active!==previous?.transport){
+    map.getSource('transport').setData(active?transportFeatures(mapPlaces):collection([]))
+    map.setFilter('riverNames',active?['all',kind('river'),['!=',['get','name'],''],['<=',['get','start'],year],['>',['get','end'],year]]:kind('hidden'))
+  }
   if(period.frame!==previous?.frame){
     const states=[...period.frame.polities].reverse()
     map.getSource('states').setData(collection(states.map(p=>feature(atlas.shapes[p.shape],

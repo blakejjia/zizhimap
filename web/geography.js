@@ -12,13 +12,8 @@ function waters(atlas){
     ...atlas.paleoSea.map(s=>feature({type:'MultiPolygon',coordinates:s.polys.map(p=>p.map(closed))},{...dates(s),kind:'sea'})),
     ...atlas.lakes.map(l=>feature({type:'Polygon',coordinates:l.rings.map(closed)},{...dates(l),kind:'lake'})),
     ...atlas.rivers.map(r=>feature({type:'MultiLineString',coordinates:r.lines},
-      {...dates(r),kind:'river',rank:r.rank,dated:r.appear!=null||r.vanish!=null}))
+      {...dates(r),kind:'river',name:({Huang:'黄河',Ji:'济水',Si:'泗水',Huai:'淮水',Wei:'渭水'})[r.name]||'',rank:r.rank,dated:r.appear!=null||r.vanish!=null}))
   ])
-}
-// Keep one consistent hydrography across the screen at a historical delta.
-function historicalView([[west,south],[east,north]]){
-  return [[112.4,32.3,121,39.6],[120.4,30.8,122.5,32.3]].some(([w,s,e,n])=>
-    west<e&&east>w&&south<n&&north>s)
 }
 function recentYears(build,limit=12){
   const cache=new Map()
@@ -43,4 +38,4 @@ function containsPoint(shape,[x,y]){
   const polygons=shape.type==='Polygon'?[shape.coordinates]:shape.coordinates
   return polygons.some(([outer,...holes])=>inside(outer)&&!holes.some(inside))
 }
-if(typeof module!=='undefined')module.exports={containsPoint,waters,historicalView,recentYears}
+if(typeof module!=='undefined')module.exports={containsPoint,waters,recentYears}
