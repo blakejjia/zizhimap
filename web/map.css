@@ -1,4 +1,4 @@
-﻿*{box-sizing:border-box}
+*{box-sizing:border-box}
 :root{--ink:#203e39;--paper:#ffffff;--line:#d6dee5;--red:#933d29}
 body{margin:0;height:100dvh;display:grid;grid-template-rows:auto 1fr auto;color:var(--ink);background:var(--paper);font:16px Georgia,"Songti SC",SimSun,serif}
 header,.tools,.brand,.bar,#stamp,#symbols{display:flex;align-items:center}
@@ -29,17 +29,6 @@ h1{margin:10px 0;font-size:29px}
 #places{display:flex;gap:4px;flex-wrap:wrap}
 #places button{font-size:14px;padding:4px 6px;border:1px solid #dce3e9;border-radius:3px}
 #places i{display:inline-block;width:8px;height:8px;margin-right:4px;border-radius:2px}
-.leaflet-terrain-pane img{filter:grayscale(1) brightness(1.07)}
-.leaflet-terrain-pane{mix-blend-mode:multiply;pointer-events:none}
-.tag{white-space:nowrap;text-align:center;line-height:1;color:#17202b;font-family:"Microsoft YaHei","PingFang SC",sans-serif;text-shadow:0 0 3px white;-webkit-text-stroke:3px white;paint-order:stroke fill;font-weight:600}
-.tag span{position:absolute;transform:translate(-50%,-50%)}
-.country{font-size:22px;letter-spacing:2px;font-weight:700}
-.neighbor{font-size:15px;color:#3a4b5c}
-.city,.capital,.pass{font-size:14px}
-.pass{color:#922b13}
-.capital{font-size:15px}
-.leaflet-popup-content{font-size:16px;line-height:1.7}
-.leaflet-popup-content-wrapper{background:var(--paper)}
 .bar button{font:28px/1 Georgia;padding:1px 8px}
 select{font-family:inherit;padding:5px}
 dialog{width:min(500px,90vw);line-height:1.7;padding:24px;color:inherit}
@@ -52,9 +41,7 @@ a{color:var(--red)}
  #card{top:8px;left:8px;width:175px;padding:10px}h1{font-size:22px;margin:5px 0}
  #caption,#era{font-size:13px}#count{font-size:11px}
  footer{padding:6px}.bar{gap:4px}
- .country{font-size:18px}
 }
-.diamond{background:#a33b23;box-shadow:0 0 0 1px #752819;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}.tag span{pointer-events:auto}.tag.country span,.tag.neighbor span{pointer-events:none}
 #stories{position:relative}
 #stories summary{background:var(--ink);color:white;border-radius:5px;padding:8px 14px}
 #storyList{position:absolute;top:42px;right:0;background:var(--paper);padding:8px;box-shadow:0 5px 18px #243b3438;width:234px;border-radius:6px}
@@ -63,7 +50,6 @@ a{color:var(--red)}
 #annual button:after{content:'›';float:right}
 #actions button[aria-pressed=true]{background:var(--ink);color:white;border-radius:4px}
 #exit{color:var(--red);margin-top:8px}
-.sceneTip{background:var(--paper);font:15px/1.7 SimSun,serif;color:var(--ink);padding:10px 14px;white-space:normal;width:max-content;max-width:245px}
 @media(max-width:760px){#storyList{right:-106px}#stories summary{padding:7px;font-size:13px}#card:has(#story:not([hidden])){max-height:39%;width:calc(100% - 16px)}#actions{display:flex;overflow:auto}#actions button{min-width:110px;padding:4px}#exit{margin:0}#story:not([hidden])~*{display:none}}
 #riverCredit{position:absolute;bottom:4px;left:115px;z-index:800;background:#fffffff0;color:#344956;font:11px/1.5 Arial,sans-serif;padding:1px 5px;border-radius:3px}
 #riverCredit a{color:inherit}
@@ -73,7 +59,6 @@ a{color:var(--red)}
 #symbols{margin:0}
 #legendPanel p{color:#576471;font-size:13px;line-height:1.6}
 #places:empty{display:none}
-.closeup .tag.city,.closeup .tag.capital{font-size:19px;font-weight:700}
 footer{padding:7px 20px;border-top:1px solid var(--line);min-width:0;box-shadow:0 -2px 10px #2236450a}
 .bar{gap:10px}
 #track{position:relative;flex:1;min-width:0;height:32px}
@@ -92,8 +77,6 @@ footer{padding:7px 20px;border-top:1px solid var(--line);min-width:0;box-shadow:
 }
 @media(max-width:390px){.brand{font-size:16px;letter-spacing:0}.brand span{display:none}#fit,#layers summary{font-size:0}#fit::after{content:'全览';font-size:12px}#layers summary::after{content:'图层';font-size:12px}}
 #storyList{max-height:min(65dvh,550px);overflow-y:auto;overscroll-behavior:contain;width:270px}
-.eventPin{border:2px solid white;background:#b53922;border-radius:50%;box-shadow:0 0 0 1px #97341fad,0 1px 5px #23232350}
-.eventPin:hover,.eventPin:focus{outline:3px solid #ac39244d}
 @media(max-width:520px){#storyList{position:fixed;left:10px;right:10px;top:52px;width:auto}}
 
 #siteMenu{position:relative}
@@ -101,11 +84,12 @@ footer{padding:7px 20px;border-top:1px solid var(--line);min-width:0;box-shadow:
 #siteChoices{position:absolute;top:42px;left:0;width:208px;background:white;box-shadow:0 4px 16px #213a4329;border-radius:6px;padding:8px}
 #siteChoices button{display:block;border:none;text-align:left;width:100%}
 #siteBadge{position:absolute;right:12px;top:12px;z-index:850;background:#fffffff2;color:#215460;border:1px solid #b6ced4;font:13px system-ui;border-radius:5px}
-.gateName{color:#244458;font-size:13px}
-.palaceName{font-size:17px;color:#823820}
-.leaflet-siteText-pane{pointer-events:none}
 @media(max-width:790px){.sub{display:none}#siteBadge{top:auto;bottom:48px;font-size:11px}#siteMenu summary{font-size:12px;padding:6px 4px}}
 @media(max-width:437px){.brand span{display:none}#siteChoices{left:-65px}header{padding:6px 3px}.brand{font-size:14px}}
 
 #story{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
 #storyTitle{display:block;font-size:15px;margin-bottom:5px}
+
+.maplibregl-popup-content{font:16px/1.7 SimSun,serif;padding:12px 20px 12px 14px;border-radius:7px}
+.sceneTip{pointer-events:none;color:var(--ink);width:max-content;max-width:245px}
+.sceneTip .maplibregl-popup-content{pointer-events:none;font-size:15px;padding:10px 14px}

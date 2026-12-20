@@ -1,4 +1,4 @@
-﻿通鉴舆图 · 地图数据说明（2026-12-20）
+通鉴舆图 · 地图数据说明（2026-12-20）
 
 地图与地形 © 2026 DeanChensj，江山时序，GPL-3.0。完整条款见同目录 LICENSE.txt。
 https://github.com/DeanChensj/jiangshan-map#data-sources--license
@@ -8,7 +8,7 @@ https://deanchen.me/jiangshan-map/
 地形图 terrain.webp 来自江山时序 assets/terrain_relief.webp，由 AWS Terrain Tiles（SRTM、GMTED2010、ETOPO1）生成。历史河湖底层为公有领域。
 现代陆地轮廓来自 Natural Earth 1:50m Land，公有领域。
 https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_land.geojson
-地图引擎 Leaflet 1.9.4，BSD-2-Clause，见 ../vendor/leaflet-LICENSE.txt。
+地图引擎 MapLibre GL JS 5.24.2，BSD-3-Clause，见 ../vendor/maplibre-LICENSE.txt。
 
 《资治通鉴》原文索引核对采用 https://github.com/JY0284/zizhitongjian 的 data.json，仅检索 original，未分发译文及原文库。
 卷九 https://zh.wikisource.org/wiki/資治通鑑/卷009
@@ -18,5 +18,5 @@ https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_50m_land.
 https://www.openstreetmap.org/copyright
 https://openfreemap.org/
 https://openmaptiles.org/
-现代水系仅作地形参考，历史改道区域沿用本地示意线。解码使用 @mapbox/vector-tile 2.0.4 与 pbf 4.0.1，esm.sh 构建包转换为本地浏览器脚本。授权见 ../vendor/ 下 vector、point、pbf、ieee754 对应的 LICENSE 文件。
+现代水系仅作地形参考，历史改道区域沿用本地示意线。矢量瓦片由 MapLibre GL JS 解析。
 

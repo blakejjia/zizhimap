@@ -1,96 +1,100 @@
-﻿const $=id=>document.getElementById(id)
-const coord=([x,y])=>[y,x]
+const $=id=>document.getElementById(id)
 const compact=()=>innerWidth<=760
-const map=L.map('map',{zoomControl:false,fadeAnimation:false,zoomSnap:.25,zoomDelta:.5,minZoom:3.75,maxZoom:14,
-  maxBounds:[[4,52],[61,156]],maxBoundsViscosity:1,preferCanvas:true,attributionControl:false})
-L.control.scale({imperial:false}).addTo(map)
+// MapLibre's 512 px world tiles give the old 256 px camera scale at zoom - 1.
+function createMap(config){
+  try{return new maplibregl.Map(config)}
+  catch(error){
+    $('map').textContent='地图初始化失败。请确认浏览器支持 WebGL 2，并开启硬件加速后刷新。'
+    throw error
+  }
+}
+const map=createMap({
+  container:'map',style:{version:8,sources:{},layers:[{id:'ocean',type:'background',paint:{'background-color':sea}}]},
+  center:[111,34],zoom:4,minZoom:2.75,maxZoom:13,maxBounds:[[52,4],[156,61]],
+  attributionControl:false,renderWorldCopies:false,dragRotate:false,pitchWithRotate:false,touchPitch:false,
+  maxPitch:0,cancelPendingTileRequestsWhileZooming:true
+})
+// Tune notched wheels separately from precision touchpads.
+map.scrollZoom.setWheelZoomRate(1/200)
+map.touchZoomRotate.disableRotation()
+map.keyboard.disableRotation()
+map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left')
 function home(){
-  map.fitBounds([[26,102],[42,123]],{paddingTopLeft:compact()?[0,90]:[240,15],paddingBottomRight:[20,20],animate:false})
+  map.fitBounds([[102,26],[123,42]],{padding:compact()?{top:90,left:0,right:20,bottom:20}:
+    {top:15,left:240,right:20,bottom:20},duration:ready?700:0,retainPadding:false})
 }
-home()
-const layers={}
-for(const [i,name] of ['land','borders','terrain','water','dots','names'].entries()){
-  map.createPane(name).style.zIndex=250+i*40
-  layers[name]=L.layerGroup().addTo(map)
-}
-const eventPins=L.layerGroup().addTo(map)
-const options={政权疆域:true,山地阴影:true,河流湖泊:true,城址复原:true,纪事地点:true,都城:true,城邑:true,关隘:true}
+let year=-403, frame, era, scene=null, step=0, focus=null, popup=null, ready=false
+const options=Object.fromEntries(Object.keys(groups).map(k=>[k,true]))
 for(const key of Object.keys(options)){
   const label=document.createElement('label'),box=document.createElement('input')
-  box.type='checkbox';box.checked=true
+  box.type='checkbox'
+  box.checked=true
   if(key==='城址复原')box.id='siteToggle'
-  box.onchange=()=>{options[key]=box.checked;draw()}
-  label.append(box,' '+key);$('options').append(label)
+  box.onchange=()=>{
+    options[key]=box.checked
+    if(ready)toggleGroup(key)
+  }
+  label.append(box,' '+key)
+  $('options').append(label)
 }
-const sea='#a8d8f2'
-L.geoJSON(atlas.land,{pane:'land',interactive:false,style:{fillColor:'#ffffff',fillOpacity:1,color:'#83bddc',weight:1}}).addTo(layers.land)
-// The upstream relief extends 80 / 40 SVG units beyond a 1000 x 700 Mercator viewport.
-const rad=Math.PI/180
-const merc=y=>Math.asinh(Math.tan(y*rad))/rad
-const scale=Math.min(1000/76,700/(merc(55)-merc(14)))
-const lat=y=>Math.atan(Math.sinh(((merc(55)+merc(14))/2+(350-y)/scale)*rad))/rad
-const bounds=[[lat(740),104-580/scale],[lat(-40),104+580/scale]]
-const overview=L.imageOverlay('data/terrain.webp',bounds,{pane:'terrain',opacity:.21}).addTo(layers.terrain)
-let zoomPending=false,zoomTimer
-map.on('zoomstart',()=>{
-  clearTimeout(zoomTimer)
-  zoomPending=true
-  siteRevision++
+function toggleGroup(key){
+  for(const id of groups[key])map.setLayoutProperty(id,'visibility',options[key]?'visible':'none')
+  popup?.remove()
+  if(key==='城址复原')scheduleSites()
+  updateWaterView()
+}
+let modernVisible=false,usingDetail=false
+function useDetail(enabled){
+  if(enabled===usingDetail)return
+  usingDetail=enabled
+  map.setPaintProperty('rivers','line-opacity',riverOpacity(enabled))
+}
+function updateWaterView(){
+  const show=options.河流湖泊&&map.getZoom()>=7&&!historicalView(map.getBounds().toArray())
+  if(show===modernVisible)return
+  modernVisible=show
+  for(const id of modernLayers)map.setLayoutProperty(id,'visibility',show?'visible':'none')
+  $('riverCredit').hidden=!show
+  if(!show)useDetail(false)
+}
+function checkWater(){
+  if(modernVisible)useDetail(map.queryRenderedFeatures({layers:modernLayers}).length>0)
+}
+const snapshotAt=recentYears(y=>{
+  const period=periodAt(atlas,y),places=[]
+  const events=scenes.filter(s=>s.year===y)
+  function place(p,kind){
+    if(!visibleAt(p,y))return
+    const {name,volume}=siteAt(p,y)
+    if(!name)return
+    const event=events.find(s=>s.place===name)
+    const desc=[name,kind==='pass'?'关隘':kind==='capital'?'都城':'城邑',
+      p.modern?'今 '+p.modern:'',p.range,'同名见卷'+volume].filter(Boolean).join(' · ')
+    places.push(point(siteLocation(name,y,event?.coord||p.coord),{name,kind,desc}))
+  }
+  for(const p of period.era.cities)place(p,capitalAt(p,y)?'capital':'city')
+  for(const p of atlas.passes)place(p,'pass')
+  const dates=[...atlas.paleoSea,...atlas.lakes,...atlas.rivers]
+  return {...period,places,placeKey:JSON.stringify(places),waterKey:dates.map(d=>+visibleAt(d,y)).join(''),events}
 })
-const relief=new ReliefGrid({pane:'terrain',minZoom:7,maxZoom:14,noWrap:true,
-  bounds,updateWhenIdle:true,keepBuffer:1}).addTo(layers.terrain)
-function adjustOverview(){
-  overview.setOpacity(map.hasLayer(relief)&&map.getZoom()>=7&&relief.hasDetail?.() ? .035 : .21)
+let previous
+function syncYear(period){
+  if(period.frame!==previous?.frame){
+    const states=[...period.frame.polities].reverse()
+    map.getSource('states').setData(collection(states.map(p=>feature(atlas.shapes[p.shape],
+      {name:p.title,tint:p.tint||'#84969e',kind:p.role}))))
+    map.getSource('countries').setData(collection(states.map(p=>point(p.anchor,
+      {name:p.title,kind:p.role==='neighbor'?'neighbor':'country'}))))
+    legend()
+  }
+  if(period.placeKey!==previous?.placeKey)map.getSource('places').setData(collection(period.places))
+  if(period.waterKey!==previous?.waterKey){
+    for(const [id,type] of [['sea','sea'],['lakes','lake'],['rivers','river']])
+      map.setFilter(id,['all',kind(type),['<=',['get','start'],year],['>',['get','end'],year]])
+  }
+  previous=period
 }
-relief.on('load tileload',adjustOverview)
-
-const populated=new Map()
-let year=-403, frame, era, scene=null, step=0, focus=null
-const textNode=s=>{const n=document.createElement('span');n.textContent=s;return n}
-const riverGrid=new RiverGrid({pane:'water',bounds,noWrap:true,minZoom:8,maxZoom:14,
-  updateWhenIdle:true,keepBuffer:1})
-function updateRiverCredit(){
-  const tiles=riverGrid.getContainer()?.querySelectorAll('canvas[data-source=detail]')||[]
-  const view=map.getContainer().getBoundingClientRect()
-  $('riverCredit').hidden=!map.hasLayer(riverGrid)||![...tiles].some(tile=>{
-    const rect=tile.getBoundingClientRect()
-    return rect.right>view.left&&rect.left<view.right&&rect.top<view.bottom&&rect.bottom>view.top
-  })
-}
-riverGrid.on('tileload load remove',updateRiverCredit)
-let detailed=false
-// A drag can interrupt flyTo with only a moveend.
-map.on('zoomend moveend',()=>{
-  if(!zoomPending)return
-  clearTimeout(zoomTimer)
-  zoomTimer=setTimeout(()=>{
-    zoomPending=false
-    if(detailed!==(map.getZoom()>=8))water()
-    for(const grid of [relief,riverGrid]){
-      if(map.hasLayer(grid))grid._update()
-    }
-    adjustOverview()
-    refreshViewport()
-  },2000)
-})
-function water(){
-  const group=layers.water
-  detailed=map.getZoom()>=8
-  const showGrid=detailed&&options.河流湖泊
-  if(showGrid)riverGrid.addTo(map)
-  else riverGrid.remove()
-  group.clearLayers()
-  const fill={pane:'water',color:sea,weight:0,fillOpacity:1,interactive:false}
-  for(const p of atlas.paleoSea)if(visibleAt(p,year))
-    L.geoJSON({type:'MultiPolygon',coordinates:p.polys},{...fill,style:fill}).addTo(group)
-  if(!options.河流湖泊)return
-  for(const lake of atlas.lakes)if(visibleAt(lake,year))
-    L.polygon(lake.rings.map(r=>r.map(coord)),{...fill,color:'#86c8ed'}).addTo(group)
-  for(const r of atlas.rivers)if(visibleAt(r,year)&&(!showGrid||r.appear!=null||r.vanish!=null))
-    L.polyline(r.lines.map(line=>line.map(coord)),{pane:'water',color:'#499ed6',opacity:r.rank < 3 ? .84 : .58,weight:r.rank<2?2:r.rank<4?1.25:.75,interactive:false}).addTo(group)
-}
-function borders(){
-  layers.borders.clearLayers()
+function legend(){
   $('places').replaceChildren()
   const polities=frame.polities.filter(p=>p.role!=='neighbor')
   for(const p of polities){
@@ -99,102 +103,50 @@ function borders(){
     button.append(swatch,p.title)
     button.onclick=()=>{
       $('legend').open=false
-      map.setView(coord(p.anchor),Math.max(map.getZoom(),6.5))
+      map.flyTo({center:p.anchor,zoom:Math.max(map.getZoom(),5.5),duration:950})
     }
     $('places').append(button)
   }
-  if(!options.政权疆域)return
-  for(const p of [...frame.polities].reverse()){
-    const outer=p.role==='neighbor'
-    L.geoJSON(atlas.shapes[p.shape],{pane:'borders',style:{fillColor:p.tint,fillOpacity:outer ? .055 : .145,
-      color:outer?'#84969e':p.tint,weight:outer?.8:1.45,opacity:.72,smoothFactor:.5}})
-      .bindPopup(textNode(yearLabel(year)+' · '+p.title)).addTo(layers.borders)
+}
+const targets=['events','places','sites','countries','states']
+let interactiveLayers
+function hit(e){
+  if(!ready)return
+  const hits=map.queryRenderedFeatures(e.point,{layers:interactiveLayers})
+  for(const id of targets){
+    const item=hits.find(f=>f.source===id&&!(f.layer.id==='cityName'&&map.getZoom()<=4))
+    if(item)return item
   }
 }
-function bindPlace(marker,name,desc){
-  const event=options.纪事地点&&scenes.find(s=>s.year===year&&s.place===name)
-  if(event&&event!==scene)marker.on('click',()=>openStory(event))
-  else marker.bindPopup(textNode(desc))
-}
-function markers(){
-  populated.clear()
-  layers.dots.clearLayers()
-  function place(p,kind){
-    const {name,volume}=siteAt(p,year)
-    if(!name)return
-    const pass=kind==='pass',capital=kind==='capital'
-    const event=scenes.find(s=>s.year===year&&s.place===name)
-    const pos=coord(siteLocation(name,year,event?.coord||p.coord))
-    const desc=[name,pass?'关隘':capital?'都城':'城邑',p.modern?'今 '+p.modern:'',p.range,'同名见卷'+volume].filter(Boolean).join(' · ')
-    const color=pass?'#a23c21':'#182331'
-    const marker=pass?L.marker(pos,{pane:'dots',icon:L.divIcon({className:'diamond',iconSize:[10,10]}),title:name}):
-      L.circleMarker(pos,{pane:'dots',radius:capital?5:3,weight:1.2,color:'#ffffff',fillColor:color,fillOpacity:1})
-    bindPlace(marker,name,desc)
-    marker.addTo(layers.dots)
-    populated.set(marker,{kind,name,pos,desc})
+map.on('click',e=>{
+  const f=hit(e)
+  if(!f)return
+  const p=f.properties
+  if(f.source==='events')return openStory(scenes[p.index])
+  if(f.source==='places'&&options.纪事地点){
+    const s=previous.events.find(s=>s.place===p.name&&s!==scene)
+    if(s)return openStory(s)
   }
-  for(const p of era.cities)if(visibleAt(p,year)){
-    const capital=capitalAt(p,year)
-    if(capital?options.都城:options.城邑)place(p,capital?'capital':'city')
-  }
-  if(options.关隘)for(const p of atlas.passes)if(visibleAt(p,year))place(p,'pass')
-  refreshViewport()
-}
-function refreshViewport(){
-  if(zoomPending)return
-  updateRiverCredit()
-  refreshSites()
-  $('map').classList.toggle('closeup',map.getZoom()>=9)
-  labels()
-}
-function labels(){
-  layers.names.clearLayers()
-  const size=map.getSize(),used=[],points=[]
-  const overlaps=(x,y,w,h)=>used.some(([a,b,c,d])=>Math.abs(x-a)<(w+c)/2+3&&Math.abs(y-b)<(h+d)/2+2)
-  for(const {pos} of populated.values()){
-    const {x,y}=map.latLngToContainerPoint(pos);points.push([x,y,10,10])
-  }
-  function add(pos,name,kind,desc){
-    const point=map.latLngToContainerPoint(pos)
-    const country=kind==='country'||kind==='neighbor'
-    const h=kind==='country'?24:map.getZoom()>=9?20:16,w=h*name.length
-    const offsets=country?[[0,0],[0,-16],[0,16],[-14,0],[14,0],[0,-26],[-22,12],[20,-20],[22,12]]:[[0,-16],[0,16],[w/2+9,0],[-w/2-9,0]]
-    if(country)offsets.sort(([a,b],[c,d])=>{
-      const cost=(dx,dy)=>Math.hypot(dx,dy)+points.filter(([x,y])=>Math.abs(x-point.x-dx)<w/2+5&&Math.abs(y-point.y-dy)<h/2+5).length*24
-      return cost(a,b)-cost(c,d)
-    })
-    for(const [dx,dy] of offsets){
-      const x=point.x+dx,y=point.y+dy
-      if(x<-50||y<-50||x>size.x+50||y>size.y+50||overlaps(x,y,w,h))continue
-      used.push([x,y,w,h])
-      const marker=L.marker(pos,{pane:'names',keyboard:false,interactive:!country,
-        icon:L.divIcon({className:'tag '+kind,html:textNode(name),iconSize:[0,0],iconAnchor:[-dx,-dy]})})
-      if(!country)bindPlace(marker,name,desc)
-      marker.addTo(layers.names)
-      break
-    }
-  }
-  if(options.政权疆域)for(const p of frame.polities){
-    const neighbor=p.role==='neighbor'
-    add(coord(p.anchor),p.title,neighbor?'neighbor':'country')
-  }
-  used.push(...points)
-  for(const kind of ['pass','capital','city'])for(const item of populated.values()){
-    if(item.kind===kind&&(kind!=='city'||map.getZoom()>=5.5))add(item.pos,item.name,kind,item.desc)
-  }
-}
+  popup?.remove()
+  popup=new maplibregl.Popup({offset:8}).setLngLat(e.lngLat)
+  if(f.source==='sites')popup.setDOMContent(siteInfo(p))
+  else popup.setText(p.desc||yearLabel(year)+' · '+p.name)
+  popup.addTo(map)
+})
+map.on('mousemove',e=>{
+  if(map.isMoving())return
+  const f=hit(e),canvas=map.getCanvas()
+  canvas.style.cursor=f&&f.source!=='states'?'pointer':''
+  canvas.title=f?.source==='events'?f.properties.title:''
+})
 function openStory(s){
   $('stories').open=false
-  const target=coord(siteLocation(s.place,s.year,s.coord))
-  const zoom=s.place==='咸阳'?14:s.place==='未央宫'?13:s.place==='长安'?12:9
-  // Aim at the center of the uncovered map in one continuous flight.
-  const offset=compact()?[0,-100]:[-110,0]
-  const center=map.unproject(map.project(target,zoom).add(offset),zoom)
-  const duration=Math.min(2.2,1.1+Math.abs(zoom-map.getZoom())*.14)
-  map.flyTo(center,zoom,{duration,animate:!matchMedia('(prefers-reduced-motion: reduce)').matches})
   scene=s
   step=0
   choose(s.year,true)
+  const zoom=s.place==='咸阳'?13:s.place==='未央宫'?12:s.place==='长安'?11:8
+  map.flyTo({center:siteLocation(s.place,s.year,s.coord),zoom,offset:compact()?[0,100]:[110,0],
+    duration:Math.min(2200,1100+Math.abs(zoom-map.getZoom())*140)})
 }
 function storyButton(s,full){
   const btn=document.createElement('button')
@@ -204,18 +156,17 @@ function storyButton(s,full){
 }
 function renderScene(){
   if(focus)focus.remove()
-  eventPins.clearLayers()
+  const pins=[]
   $('annual').replaceChildren()
   $('story').hidden=!scene
-  for(const s of scenes.filter(s=>s.year===year&&s!==scene)){
-    const button=storyButton(s,false)
-    $('annual').append(button)
-    if(options.纪事地点){
-      const icon=L.divIcon({className:'eventPin',iconSize:[14,14]})
-      L.marker(coord(siteLocation(s.place,s.year,s.coord)),{icon,title:s.title,alt:s.title})
-        .bindTooltip(textNode(s.place+' · '+s.title)).on('click',()=>button.click()).addTo(eventPins)
-    }
+  for(const s of previous.events){
+    if(s===scene)continue
+    $('annual').append(storyButton(s,false))
+    pins.push(point(siteLocation(s.place,s.year,s.coord),{index:scenes.indexOf(s),title:s.place+' · '+s.title}))
   }
+  const key=pins.map(p=>p.properties.index).join(',')
+  if(key!==pinKey)map.getSource('events').setData(collection(pins))
+  pinKey=key
   if(!scene)return
   $('storyTitle').textContent=scene.title+' · 卷'+scene.volume
   $('actions').replaceChildren()
@@ -233,14 +184,16 @@ function renderScene(){
   heading.textContent=scene.place+'　'+(step+1)+' / '+scene.steps.length
   box.append(heading,document.createElement('br'),a.actor+' · '+a.verb)
   if(owner)box.append(document.createElement('br'),'守方　'+owner)
-  focus=L.tooltip({permanent:true,direction:'top',offset:[0,scene.place==='咸阳'?-107:-38],className:'sceneTip'})
-    .setLatLng(coord(siteLocation(scene.place,scene.year,scene.coord))).setContent(box).addTo(map)
+  focus=new maplibregl.Popup({closeButton:false,closeOnClick:false,focusAfterOpen:false,
+    anchor:'bottom',offset:scene.place==='咸阳'?107:38,className:'sceneTip'})
+    .setLngLat(siteLocation(scene.place,scene.year,scene.coord)).setDOMContent(box).addTo(map)
 }
+let pinKey=''
 for(const s of scenes)$('storyList').append(storyButton(s,true))
 $('exit').onclick=()=>choose(year)
 function draw(){
-  map.closePopup()
-  const period=periodAt(atlas,year)
+  popup?.remove()
+  const period=snapshotAt(year)
   era=period.era;frame=period.frame
   $('year').textContent=yearLabel(year)
   $('era').textContent=era.key==='qin'&&year>=-206?'楚汉之际':era.title
@@ -251,9 +204,11 @@ function draw(){
   $('jump').value=era.fromYear
   $('track').style.setProperty('--active',palette[atlas.eras.indexOf(era)])
   $('prev').disabled=year===years[0];$('next').disabled=year===years.at(-1)
-  if(options.山地阴影)layers.terrain.addTo(map)
-  else layers.terrain.remove()
-  borders();water();markers();renderScene()
+  if(ready){
+    syncYear(period)
+    renderScene()
+    scheduleSites()
+  }
 }
 function choose(y,keepScene=false){
   if(!years.includes(y))return

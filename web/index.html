@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>资治通鉴图 · 通鉴舆图</title>
-<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="map.css">
+<link rel="stylesheet" href="vendor/maplibre-gl.css"><link rel="stylesheet" href="map.css">
 </head>
 <body>
 <header><div class="brand"><span>鑑</span>通鉴舆图</div><span class="sub">中国历史地图　 前403 — 959</span>
@@ -42,9 +42,9 @@
 <p>疆域为分期近似图。纪事与年图共用疆界，不能据此推断事发当天的控制范围。全图关隘标记不代表控制方。海岸以现代陆地为底，部分河口按历史分期调整。</p>
 <p>城邑与关隘按《资治通鉴》原文同名筛选。卷号是检索线索，不保证同名即同地。秦汉纪事按卷七至卷十三的编年归入公元年份，未逐日换算历法。部分点位参照现代城镇位置，不代表遗址中心。</p>
 <p>汉长安按<a href="https://jdn.ucas.ac.cn/public/uploads/files/67db877192634.pdf#page=2">未央宫位置图</a>描绘，用<a href="https://whc.unesco.org/en/list/1442/maps/">世界遗产参考点</a>近似定位。秦咸阳按<a href="https://www.whb.cn/zhuzhan/jjl/20210119/388813.html">遗址总平面图</a>标注局部，参考 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 贡献者的地物位置。误差可能达数百米，不用于导航。</p>
-<p>地形源自 AWS Terrain Tiles。陆地轮廓来自 Natural Earth，水系与陆地为公有领域。详见 <a href="data/NOTICE.txt">数据说明</a> · <a href="data/LICENSE.txt">GPL-3.0</a> · <a href="vendor/leaflet-LICENSE.txt">Leaflet 1.9.4</a></p>
+<p>地形源自 AWS Terrain Tiles。陆地轮廓来自 Natural Earth，水系与陆地为公有领域。详见 <a href="data/NOTICE.txt">数据说明</a> · <a href="data/LICENSE.txt">GPL-3.0</a> · <a href="vendor/maplibre-LICENSE.txt">MapLibre GL JS 5.24.2</a></p>
 <p>近景山影按需联网请求 <a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a>（Mapzen，USGS SRTM / GMTED2010、NOAA ETOPO1），离线使用本地概览。</p>
 <p>近景河流来自 OpenFreeMap 的 OpenStreetMap 矢量数据（ODbL），仅作地理参考。黄河下游等分期区域沿用历史示意线，湖泊仍用分期底图。离线时退回本地水系。</p>
-</dialog><script src="vendor/leaflet.js"></script><script src="time.js"></script><script src="calendar.js"></script><script src="data/atlas.js"></script><script src="data/events.js"></script><script src="relief.js"></script><script src="vendor/pbf.js"></script><script src="vendor/vector.js"></script><script src="rivers.js"></script><script src="app.js"></script>
+</dialog><script src="vendor/maplibre-gl.js"></script><script src="time.js"></script><script src="calendar.js"></script><script src="data/atlas.js"></script><script src="data/events.js"></script><script src="geography.js"></script><script src="layers.js"></script><script src="app.js"></script>
 <script src="sites.js"></script></body></html>
 

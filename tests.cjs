@@ -67,3 +67,41 @@ test('city outlines: closed rings, chronology and matching browser exports',()=>
    else assert.ok(!polygons.some(f=>f.properties.kind==='wall'))
  }
 })
+
+const {waters,historicalView,recentYears}=require('./web/geography')
+test('historical water keeps chronology and closed polygon rings',()=>{
+ const data=waters(atlas).features
+ const sources=[...atlas.paleoSea,...atlas.lakes,...atlas.rivers]
+ assert.equal(data.length,sources.length)
+ data.forEach(({geometry:g,properties:p},i)=>{
+   if(g.type!=='MultiLineString'){
+     for(const ring of g.type==='Polygon'?g.coordinates:g.coordinates.flat()){
+       assert.ok(ring.length>=4)
+       assert.deepEqual(ring[0],ring.at(-1))
+     }
+   }
+   for(const y of years)assert.equal(p.start<=y&&y<p.end,visibleAt(sources[i],y))
+ })
+})
+test('historical deltas take precedence over modern water, including partial views',()=>{
+ assert.equal(historicalView([[116,34],[118,35]]),true)
+ assert.equal(historicalView([[122,31],[123,32]]),true)
+ assert.equal(historicalView([[108,34],[109,35]]),false)
+})
+test('recent years reuse snapshots and evict least recently viewed',()=>{
+ const get=recentYears(year=>({year}),2)
+ const first=get(-206),second=get(-205)
+ assert.equal(get(-206),first)
+ get(-204)
+ assert.equal(get(-206),first)
+ assert.notEqual(get(-205),second)
+})
+test('static preview contains all referenced scripts and style sheets',()=>{
+ const fs=require('node:fs')
+ const html=fs.readFileSync('web/index.html','utf8')
+ for(const [,path] of html.matchAll(/(?:script src|link rel="stylesheet" href)="([^"]+)"/g)){
+   assert.ok(fs.existsSync('web/'+path),path)
+ }
+ assert.match(html,/maplibre-gl\.js/)
+ assert.doesNotMatch(html,/leaflet/i)
+})
