@@ -1,0 +1,11 @@
+﻿{
+  "name": "zizhi-map",
+  "private": true,
+  "scripts": {
+    "start": "node scripts/preview.mjs",
+    "test": "node --test tests.cjs",
+    "index": "node scripts/index.mjs",
+    "atlas": "node scripts/build-atlas.mjs",
+    "events": "node scripts/build-events.mjs"
+  }
+}

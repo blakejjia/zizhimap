@@ -1,0 +1,50 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>资治通鉴图 · 通鉴舆图</title>
+<link rel="stylesheet" href="vendor/leaflet.css"><link rel="stylesheet" href="map.css">
+</head>
+<body>
+<header><div class="brand"><span>鑑</span>通鉴舆图</div><span class="sub">中国历史地图　 前403 — 959</span>
+<div class="tools">
+<details id="siteMenu"><summary>城址</summary><div id="siteChoices"></div></details>
+<details id="stories"><summary>纪事</summary><div id="storyList"></div></details>
+<details id="legend"><summary>图例</summary><div id="legendPanel">
+<div id="symbols"><span>◉ 都城</span><span>● 城邑</span><span>◆ 关隘</span></div>
+<p>红色圆点可打开本年纪事。点位只表示大致位置，城墙和辖界尚待考证。</p>
+<div id="places"></div></div></details>
+<button id="fit">⌖　全览</button>
+<details id="layers"><summary>☷　图层</summary><div id="options"></div></details>
+<button id="source">图源</button>
+</div></header>
+<main>
+<div id="map" aria-label="可缩放的历史地图"></div>
+<button id="siteBadge" hidden onclick="document.getElementById('info').showModal()">据图复原</button>
+<small id="riverCredit" hidden>现代水系参考 · <a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></small>
+<section id="card">
+<div id="stamp"><span id="era"></span><span id="count"></span></div>
+<h1 id="year"></h1>
+<div id="caption"></div>
+<div id="annual"></div>
+<div id="story" hidden>
+<strong id="storyTitle"></strong><div id="actions"></div>
+<button id="exit">收起纪事</button>
+</div>
+</section>
+</main>
+<footer>
+<div class="bar"><button id="prev" aria-label="上一年">‹</button><div id="track"><input id="slider" aria-label="年份" type="range" min="0" max="1361" value="0"><output id="peek" for="slider" hidden></output></div><button id="next" aria-label="下一年">›</button>
+<select id="jump" aria-label="跳至朝代"></select></div>
+</footer>
+<dialog id="info"><form method="dialog"><button>关闭</button></form><h2>图源与说明</h2>
+<p>政权疆域、城邑、关隘、水系和地形来自 <a href="https://github.com/DeanChensj/jiangshan-map" target="_blank" rel="noopener">江山时序</a>（© 2026 DeanChensj）。按公元纪年筛选、去重、重新配准与绘制。未使用 CHGIS 郡州府界。</p>
+<p>疆域为分期近似图。纪事与年图共用疆界，不能据此推断事发当天的控制范围。全图关隘标记不代表控制方。海岸以现代陆地为底，部分河口按历史分期调整。</p>
+<p>城邑与关隘按《资治通鉴》原文同名筛选。卷号是检索线索，不保证同名即同地。秦汉纪事按卷七至卷十三的编年归入公元年份，未逐日换算历法。部分点位参照现代城镇位置，不代表遗址中心。</p>
+<p>汉长安按<a href="https://jdn.ucas.ac.cn/public/uploads/files/67db877192634.pdf#page=2">未央宫位置图</a>描绘，用<a href="https://whc.unesco.org/en/list/1442/maps/">世界遗产参考点</a>近似定位。秦咸阳按<a href="https://www.whb.cn/zhuzhan/jjl/20210119/388813.html">遗址总平面图</a>标注局部，参考 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 贡献者的地物位置。误差可能达数百米，不用于导航。</p>
+<p>地形源自 AWS Terrain Tiles。陆地轮廓来自 Natural Earth，水系与陆地为公有领域。详见 <a href="data/NOTICE.txt">数据说明</a> · <a href="data/LICENSE.txt">GPL-3.0</a> · <a href="vendor/leaflet-LICENSE.txt">Leaflet 1.9.4</a></p>
+<p>近景山影按需联网请求 <a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a>（Mapzen，USGS SRTM / GMTED2010、NOAA ETOPO1），离线使用本地概览。</p>
+<p>近景河流来自 OpenFreeMap 的 OpenStreetMap 矢量数据（ODbL），仅作地理参考。黄河下游等分期区域沿用历史示意线，湖泊仍用分期底图。离线时退回本地水系。</p>
+</dialog><script src="vendor/leaflet.js"></script><script src="time.js"></script><script src="calendar.js"></script><script src="data/atlas.js"></script><script src="data/events.js"></script><script src="relief.js"></script><script src="vendor/pbf.js"></script><script src="vendor/vector.js"></script><script src="rivers.js"></script><script src="app.js"></script>
+<script src="sites.js"></script></body></html>
+
