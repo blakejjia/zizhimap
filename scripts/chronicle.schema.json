@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "通鉴舆图 · 纪事 v1",
+  "type": "object",
+  "required": [
+    "version",
+    "places",
+    "events"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "places": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/place"
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/event"
+      }
+    }
+  },
+  "$defs": {
+    "place": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "modern": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "history": {
+          "type": "string"
+        },
+        "coord": {
+          "description": "WGS84 经度、纬度，未知时省略",
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            {
+              "type": "number",
+              "minimum": -85,
+              "maximum": 85
+            }
+          ]
+        },
+        "periods": {
+          "type": "array",
+          "description": "按年份变化的属性，含 appear 不含 vanish",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "appear": {
+                "type": "integer"
+              },
+              "vanish": {
+                "type": "integer"
+              },
+              "polity": {
+                "type": "string"
+              },
+              "admin": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "year",
+        "type",
+        "importance",
+        "placeIds",
+        "steps"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dateLabel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "result": {
+          "type": "string",
+          "minLength": 1
+        },
+        "year": {
+          "type": "integer",
+          "minimum": -403,
+          "maximum": 959,
+          "not": {
+            "const": 0
+          }
+        },
+        "type": {
+          "enum": [
+            "battle",
+            "defend",
+            "siege",
+            "capture",
+            "march",
+            "retreat",
+            "rise",
+            "crown",
+            "court",
+            "seal",
+            "treaty",
+            "person",
+            "death",
+            "build",
+            "disaster"
+          ]
+        },
+        "importance": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "placeIds": {
+          "description": "首项用于地图图标，其余为相关地点。未知可留空数组",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "parties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "actor",
+              "verb"
+            ],
+            "properties": {
+              "actor": {
+                "type": "string"
+              },
+              "verb": {
+                "type": "string"
+              },
+              "controlAfter": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "reference": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "volume": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 294
+            },
+            "excerpt": {
+              "type": "string"
+            },
+            "lesson": {
+              "type": "string",
+              "description": "可公开的课程索引或简介"
+            }
+          }
+        }
+      }
+    }
+  }
+}

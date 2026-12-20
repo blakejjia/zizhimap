@@ -19,7 +19,7 @@ label{display:block;padding:6px;cursor:pointer}
 input{accent-color:var(--ink)}
 main{min-height:0;position:relative}
 #map{position:absolute;inset:0;background:#a8d8f2;font-family:inherit}
-#card{position:absolute;top:20px;left:22px;width:235px;z-index:900;padding:18px;max-height:calc(100% - 40px);overflow:auto}
+
 #stamp,#symbols{justify-content:space-between}
 #era{color:var(--red);font-weight:bold;font-size:18px;letter-spacing:2px}
 #count,#symbols{font-size:13px;color:#445465}
@@ -42,15 +42,6 @@ a{color:var(--red)}
  #caption,#era{font-size:13px}#count{font-size:11px}
  footer{padding:6px}.bar{gap:4px}
 }
-#stories{position:relative}
-#stories summary{background:var(--ink);color:white;border-radius:5px;padding:8px 14px}
-#storyList{position:absolute;top:42px;right:0;background:var(--paper);padding:8px;box-shadow:0 5px 18px #243b3438;width:234px;border-radius:6px}
-#storyList button,#actions button,#annual button{display:block;text-align:left;width:100%;font-size:14px;line-height:1.5}
-#annual button{border-bottom:1px solid var(--line);color:var(--red)}
-#annual button:after{content:'›';float:right}
-#actions button[aria-pressed=true]{background:var(--ink);color:white;border-radius:4px}
-#exit{color:var(--red);margin-top:8px}
-@media(max-width:760px){#storyList{right:-106px}#stories summary{padding:7px;font-size:13px}#card:has(#story:not([hidden])){max-height:39%;width:calc(100% - 16px)}#actions{display:flex;overflow:auto}#actions button{min-width:110px;padding:4px}#exit{margin:0}#story:not([hidden])~*{display:none}}
 #riverCredit{position:absolute;bottom:4px;left:115px;z-index:800;background:#fffffff0;color:#344956;font:11px/1.5 Arial,sans-serif;padding:1px 5px;border-radius:3px}
 #riverCredit a{color:inherit}
 @media(max-width:560px){#riverCredit{bottom:26px;left:4px;font-size:10px}}
@@ -73,12 +64,9 @@ footer{padding:7px 20px;border-top:1px solid var(--line);min-width:0;box-shadow:
  #legendPanel{right:-105px}
  .bar{gap:3px}.bar button{padding:1px 4px}
  #jump{font-size:13px;padding:5px 3px}
- .tools summary,#stories summary,#legend summary,#layers summary,.tools button{font-size:12px;padding:6px 4px}
+ .tools summary,#legend summary,#layers summary,.tools button{font-size:12px;padding:6px 4px}
 }
 @media(max-width:390px){.brand{font-size:16px;letter-spacing:0}.brand span{display:none}#fit,#layers summary{font-size:0}#fit::after{content:'全览';font-size:12px}#layers summary::after{content:'图层';font-size:12px}}
-#storyList{max-height:min(65dvh,550px);overflow-y:auto;overscroll-behavior:contain;width:270px}
-@media(max-width:520px){#storyList{position:fixed;left:10px;right:10px;top:52px;width:auto}}
-
 #siteMenu{position:relative}
 #siteMenu summary{border:1px solid var(--line);border-radius:5px}
 #siteChoices{position:absolute;top:42px;left:0;width:208px;background:white;box-shadow:0 4px 16px #213a4329;border-radius:6px;padding:8px}
@@ -87,9 +75,77 @@ footer{padding:7px 20px;border-top:1px solid var(--line);min-width:0;box-shadow:
 @media(max-width:790px){.sub{display:none}#siteBadge{top:auto;bottom:48px;font-size:11px}#siteMenu summary{font-size:12px;padding:6px 4px}}
 @media(max-width:437px){.brand span{display:none}#siteChoices{left:-65px}header{padding:6px 3px}.brand{font-size:14px}}
 
-#story{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
-#storyTitle{display:block;font-size:15px;margin-bottom:5px}
 
-.maplibregl-popup-content{font:16px/1.7 SimSun,serif;padding:12px 20px 12px 14px;border-radius:7px}
-.sceneTip{pointer-events:none;color:var(--ink);width:max-content;max-width:245px}
-.sceneTip .maplibregl-popup-content{pointer-events:none;font-size:15px;padding:10px 14px}
+#card,#options,#legendPanel{background:#fffef9fa;border:1px solid #fff;border-radius:18px;box-shadow:0 3px 9px #21372b12,0 10px 38px #21372b24;font:14px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+#card{position:absolute;z-index:900;top:16px;left:16px;width:348px;max-height:calc(100% - 32px);display:flex;flex-direction:column;overflow:hidden}
+#card[data-mode=event]{height:calc(100% - 32px)}
+#head,#nav,#card small,.row,#iconKey span{display:flex;align-items:center;gap:9px}
+#head{padding:11px 16px 10px 20px;border-bottom:1px solid #203e3917}
+#head strong,h1{font:700 23px/1.45 Georgia,"Songti SC",SimSun,serif}
+#head button{font:22px/1 system-ui}
+#head .end{margin-left:auto}
+#card button{border-radius:10px;min-height:36px}
+#card button:hover,#card summary:hover{background:#e9eee8}
+#reading{overflow:auto;padding:16px 21px;overscroll-behavior:contain;scrollbar-width:thin}
+#card h1{font-size:29px;letter-spacing:1px;margin:5px 0}
+#card p{margin:3px 0 8px;line-height:1.8;color:#40514e}
+#card small,#card h3,#options h3{font:600 13px/1.6 system-ui;color:#975033;letter-spacing:1px}
+#card h3{margin:18px 0 6px}
+#card .row{width:100%;text-align:left;padding:8px 0;border-top:1px solid #24393310;font-size:15px}
+.row:after{content:'›';margin-left:auto;color:#81938e}
+.badge,.badge svg{display:block;width:29px;height:29px;flex:none}
+#card .chip{background:#e8efe9;padding:4px 13px;margin:3px 5px 0 0}
+#card article{margin-left:6px;padding:0 0 12px 18px;border-left:1px solid #c8d3c8;position:relative}
+#card article:before{content:'';position:absolute;left:-4px;top:7px;background:#ab5237;width:7px;height:7px;border-radius:50%}
+#card article:last-of-type{border-color:transparent}
+#card details{border-top:1px solid var(--line)}
+#card details p{white-space:pre-wrap}
+#card summary:after{float:right;content:'＋'}
+#card details[open] summary:after{content:'−'}
+#nav{border-top:1px solid #203e3917;justify-content:space-between;padding:8px 12px;flex-wrap:wrap}
+#nav button{font-size:13px;color:#386660}
+#nav:empty,#reading:empty,#handle{display:none}
+#options,#iconKey{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+#options{width:254px;padding:16px}
+#options h3{grid-column:1/-1;margin:6px 0}
+#iconKey{font-size:12px;grid-template-columns:repeat(3,1fr)}
+#iconKey span{gap:3px}
+#iconKey .badge,#iconKey svg{width:20px;height:20px}
+#legendPanel,#options{max-height:74dvh;overflow:auto;overscroll-behavior:contain}
+#legendPanel{width:284px}
+.maplibregl-ctrl-bottom-left{left:auto;right:2px}
+#riverCredit{left:auto;right:121px;max-width:calc(100% - 135px)}
+@media(max-width:760px){
+ header{padding-top:max(7px,env(safe-area-inset-top))}
+ footer{padding:6px 7px max(6px,env(safe-area-inset-bottom))}
+ #card,#card[data-mode=event]{inset:auto 8px 6px;width:auto;max-height:93%;height:48%;border-radius:18px 18px 10px 10px}
+ #card[data-mode=none],#card[data-mode=place]{height:auto;max-height:48%}
+ #card[data-sheet="2"]{height:93%;max-height:93%}
+ #card[data-sheet="0"],#card.mini{height:68px}
+ #card[data-sheet="0"] #reading,#card[data-sheet="0"] #nav{display:none}
+ #card:has(#handle:active){max-height:93%}
+ #handle{display:block;min-height:22px!important;touch-action:none;cursor:grab;flex:none}
+ #handle:before{content:'';display:block;width:42px;height:4px;background:#b6c4c0;border-radius:6px;margin:auto}
+ #head{padding:0 12px 6px 16px}
+ #head strong{font-size:19px}
+ #reading{padding:10px 16px}
+ #nav{padding:3px 10px}
+ #card .row{min-height:44px}
+ #legendPanel,#options{position:fixed;top:55px;right:8px}
+ #siteBadge{top:38px;bottom:auto}
+ .maplibregl-ctrl-bottom-left{bottom:auto;top:0}
+ #riverCredit{top:2px;bottom:auto;left:2px;font-size:9px}
+}
+@media(prefers-reduced-motion:no-preference){#card{transition:max-height .22s ease}}
+#nav.yearNav:before{content:"纪事跳转";color:#667b72;font-size:12px}
+#nav.yearNav{gap:1px}
+#nav.yearNav button{padding:3px}
+
+.sheetTitle{display:none}
+@media(max-width:760px){
+ #card[data-sheet="0"] .sheetTitle{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #card[data-sheet="0"] #head strong{font-size:14px;flex:none}
+ #card[data-sheet="0"] #head{padding:0 10px}
+ #card[data-sheet="0"] #head button{padding:3px 7px}
+ #card[data-sheet="0"] #handle{min-height:23px!important;padding:5px}
+}

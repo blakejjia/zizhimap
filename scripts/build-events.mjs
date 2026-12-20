@@ -1,4 +1,4 @@
-﻿import {readFileSync,writeFileSync} from 'node:fs'
+import {readFileSync,writeFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 const atlas=createRequire(import.meta.url)('../web/data/atlas.js')
 const root='research/deepseek/qinhan/'
@@ -95,5 +95,5 @@ for(const row of rows){
     conflicts.push({id:row.id,dateText:row.dateText,year:row.year,expected,reviewed:dateReviews.has(row.id)?{...dateReviews.get(row.id),courseLine:row.sources[0].line}:null})
 }
 writeFileSync('research/qinhan-date-review.json',JSON.stringify(conflicts,null,2)+'\n')
-writeFileSync('web/data/events.js','const scenes='+JSON.stringify(scenes,null,2)+';\nif(typeof module!=="undefined")module.exports=scenes;\n')
+
 console.log(rows.length,'checked;',scenes.flatMap(s=>s.steps).length,'mapped')

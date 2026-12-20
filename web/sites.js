@@ -35,15 +35,6 @@ function siteLocation(name,y,fallback){
   label('siteNames','sites',17,'#823820',{filter:['all',['!',wall],['!',kind('gate')]],minzoom:10.5},
     {'text-variable-anchor':['center','top','bottom']},['step',['zoom'],['case',is('site','qin'),0,1],12,1])
 }
-function siteInfo({name,source,note}){
-  const box=document.createElement('div'),link=document.createElement('a')
-  link.href=source
-  link.target='_blank'
-  link.rel='noopener'
-  link.textContent='查看原图出处'
-  box.append(name+' · 据图复原',document.createElement('br'),note,document.createElement('br'),link)
-  return box
-}
 let siteRevision=0,siteTimer,activeSite=''
 function scheduleSites(){
   const ticket=++siteRevision
@@ -97,12 +88,13 @@ function showSite(key){
   if(ready)toggleGroup('城址复原')
   choose(d.year)
   const bounds=maplibregl.LngLatBounds.fromLngLat(maplibregl.LngLat.convert(d.center),key==='qin'?1700:3750)
-  map.fitBounds(bounds,{padding:{top:compact()?140:32,left:compact()?10:260,right:16,bottom:42},
+  map.fitBounds(bounds,{padding:viewPadding(),
     maxZoom:d.zoom-1,duration:1250,retainPadding:false})
   if(location.protocol.startsWith('http'))history.replaceState(null,'','?year='+year+'&site='+key)
 }
-map.once('load',()=>{
-  home()
+map.once('load',async()=>{
+  await registerIcons()
+
   installLayers()
   interactiveLayers=map.getStyle().layers.filter(l=>targets.includes(l.source)).map(l=>l.id)
   ready=true
@@ -119,5 +111,5 @@ map.once('load',()=>{
   const query=new URLSearchParams(location.search)
   const initial=Number(query.get('year'))
   if(Object.hasOwn(citySites,query.get('site')))showSite(query.get('site'))
-  else choose(years.includes(initial)?initial:-403)
+  else {choose(years.includes(initial)?initial:-403);home(0)}
 })

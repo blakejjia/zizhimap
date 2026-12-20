@@ -6,6 +6,7 @@
     "test": "node --test tests.cjs",
     "index": "node scripts/index.mjs",
     "atlas": "node scripts/build-atlas.mjs",
-    "events": "node scripts/build-events.mjs"
+    "events": "node scripts/publish-events.mjs",
+    "events:audit": "node scripts/build-events.mjs"
   }
 }

@@ -1,3 +1,4 @@
+const scenes=chronicle.events
 const $=id=>document.getElementById(id)
 const compact=()=>innerWidth<=760
 // MapLibre's 512 px world tiles give the old 256 px camera scale at zoom - 1.
@@ -19,27 +20,12 @@ map.scrollZoom.setWheelZoomRate(1/200)
 map.touchZoomRotate.disableRotation()
 map.keyboard.disableRotation()
 map.addControl(new maplibregl.ScaleControl({unit:'metric'}),'bottom-left')
-function home(){
-  map.fitBounds([[102,26],[123,42]],{padding:compact()?{top:90,left:0,right:20,bottom:20}:
-    {top:15,left:240,right:20,bottom:20},duration:ready?700:0,retainPadding:false})
+function home(duration=700){
+  map.fitBounds([[102,26],[123,42]],{padding:viewPadding(),duration,retainPadding:false})
 }
-let year=-403, frame, era, scene=null, step=0, focus=null, popup=null, ready=false
-const options=Object.fromEntries(Object.keys(groups).map(k=>[k,true]))
-for(const key of Object.keys(options)){
-  const label=document.createElement('label'),box=document.createElement('input')
-  box.type='checkbox'
-  box.checked=true
-  if(key==='城址复原')box.id='siteToggle'
-  box.onchange=()=>{
-    options[key]=box.checked
-    if(ready)toggleGroup(key)
-  }
-  label.append(box,' '+key)
-  $('options').append(label)
-}
+let year=-403,frame,era,ready=false
 function toggleGroup(key){
   for(const id of groups[key])map.setLayoutProperty(id,'visibility',options[key]?'visible':'none')
-  popup?.remove()
   if(key==='城址复原')scheduleSites()
   updateWaterView()
 }
@@ -67,10 +53,8 @@ const snapshotAt=recentYears(y=>{
     if(!visibleAt(p,y))return
     const {name,volume}=siteAt(p,y)
     if(!name)return
-    const event=events.find(s=>s.place===name)
-    const desc=[name,kind==='pass'?'关隘':kind==='capital'?'都城':'城邑',
-      p.modern?'今 '+p.modern:'',p.range,'同名见卷'+volume].filter(Boolean).join(' · ')
-    places.push(point(siteLocation(name,y,event?.coord||p.coord),{name,kind,desc}))
+    places.push(point(siteLocation(name,y,p.coord),{name,kind,volume,modern:p.modern,range:p.range,
+      polity:p.polity,admin:p.admin,summary:p.summary,history:p.history,id:p.id||identify(name,p.coord)}))
   }
   for(const p of period.era.cities)place(p,capitalAt(p,y)?'capital':'city')
   for(const p of atlas.passes)place(p,'pass')
@@ -103,102 +87,14 @@ function legend(){
     button.append(swatch,p.title)
     button.onclick=()=>{
       $('legend').open=false
-      map.flyTo({center:p.anchor,zoom:Math.max(map.getZoom(),5.5),duration:950})
+      openPlace({name:p.title,kind:'country',coord:p.anchor})
     }
     $('places').append(button)
   }
 }
-const targets=['events','places','sites','countries','states']
-let interactiveLayers
-function hit(e){
-  if(!ready)return
-  const hits=map.queryRenderedFeatures(e.point,{layers:interactiveLayers})
-  for(const id of targets){
-    const item=hits.find(f=>f.source===id&&!(f.layer.id==='cityName'&&map.getZoom()<=4))
-    if(item)return item
-  }
-}
-map.on('click',e=>{
-  const f=hit(e)
-  if(!f)return
-  const p=f.properties
-  if(f.source==='events')return openStory(scenes[p.index])
-  if(f.source==='places'&&options.纪事地点){
-    const s=previous.events.find(s=>s.place===p.name&&s!==scene)
-    if(s)return openStory(s)
-  }
-  popup?.remove()
-  popup=new maplibregl.Popup({offset:8}).setLngLat(e.lngLat)
-  if(f.source==='sites')popup.setDOMContent(siteInfo(p))
-  else popup.setText(p.desc||yearLabel(year)+' · '+p.name)
-  popup.addTo(map)
-})
-map.on('mousemove',e=>{
-  if(map.isMoving())return
-  const f=hit(e),canvas=map.getCanvas()
-  canvas.style.cursor=f&&f.source!=='states'?'pointer':''
-  canvas.title=f?.source==='events'?f.properties.title:''
-})
-function openStory(s){
-  $('stories').open=false
-  scene=s
-  step=0
-  choose(s.year,true)
-  const zoom=s.place==='咸阳'?13:s.place==='未央宫'?12:s.place==='长安'?11:8
-  map.flyTo({center:siteLocation(s.place,s.year,s.coord),zoom,offset:compact()?[0,100]:[110,0],
-    duration:Math.min(2200,1100+Math.abs(zoom-map.getZoom())*140)})
-}
-function storyButton(s,full){
-  const btn=document.createElement('button')
-  btn.textContent=(full?yearLabel(s.year)+'　':'')+s.title
-  btn.onclick=()=>openStory(s)
-  return btn
-}
-function renderScene(){
-  if(focus)focus.remove()
-  const pins=[]
-  $('annual').replaceChildren()
-  $('story').hidden=!scene
-  for(const s of previous.events){
-    if(s===scene)continue
-    $('annual').append(storyButton(s,false))
-    pins.push(point(siteLocation(s.place,s.year,s.coord),{index:scenes.indexOf(s),title:s.place+' · '+s.title}))
-  }
-  const key=pins.map(p=>p.properties.index).join(',')
-  if(key!==pinKey)map.getSource('events').setData(collection(pins))
-  pinKey=key
-  if(!scene)return
-  $('storyTitle').textContent=scene.title+' · 卷'+scene.volume
-  $('actions').replaceChildren()
-  scene.steps.forEach((a,i)=>{
-    const btn=document.createElement('button')
-    btn.textContent=a.actor+' · '+a.verb
-    btn.setAttribute('aria-pressed',i===step)
-    btn.onclick=()=>{step=i;renderScene()}
-    $('actions').append(btn)
-  })
-  const owner=scene.steps.slice(0,step+1).findLast(a=>a.controlAfter)?.controlAfter
-  const a=scene.steps[step]
-  const box=document.createElement('div')
-  const heading=document.createElement('b')
-  heading.textContent=scene.place+'　'+(step+1)+' / '+scene.steps.length
-  box.append(heading,document.createElement('br'),a.actor+' · '+a.verb)
-  if(owner)box.append(document.createElement('br'),'守方　'+owner)
-  focus=new maplibregl.Popup({closeButton:false,closeOnClick:false,focusAfterOpen:false,
-    anchor:'bottom',offset:scene.place==='咸阳'?107:38,className:'sceneTip'})
-    .setLngLat(siteLocation(scene.place,scene.year,scene.coord)).setDOMContent(box).addTo(map)
-}
-let pinKey=''
-for(const s of scenes)$('storyList').append(storyButton(s,true))
-$('exit').onclick=()=>choose(year)
 function draw(){
-  popup?.remove()
   const period=snapshotAt(year)
   era=period.era;frame=period.frame
-  $('year').textContent=yearLabel(year)
-  $('era').textContent=era.key==='qin'&&year>=-206?'楚汉之际':era.title
-  $('count').textContent='分期 '+(era.phases.indexOf(period.phase)+1)+' / '+era.phases.length
-  $('caption').textContent=frame.caption
   $('slider').value=years.indexOf(year)
   $('slider').setAttribute('aria-valuetext',yearLabel(year))
   $('jump').value=era.fromYear
@@ -206,13 +102,14 @@ function draw(){
   $('prev').disabled=year===years[0];$('next').disabled=year===years.at(-1)
   if(ready){
     syncYear(period)
-    renderScene()
+    refreshEvents()
+    renderPanel()
     scheduleSites()
   }
 }
-function choose(y,keepScene=false){
+function choose(y,keepFocus=false){
   if(!years.includes(y))return
-  if(!keepScene)scene=null
+  if(!keepFocus)resetFocus()
   year=y;draw()
   if(location.protocol.startsWith('http'))history.replaceState(null,'','?year='+year)
 }
@@ -249,6 +146,6 @@ $('slider').oninput=e=>{
 }
 $('prev').onclick=()=>choose(years[years.indexOf(year)-1])
 $('next').onclick=()=>choose(years[years.indexOf(year)+1])
-$('fit').onclick=home
+$('fit').onclick=()=>home()
 $('source').onclick=()=>$('info').showModal()
-document.addEventListener('click',e=>{for(const k of ['layers','stories','legend','siteMenu'])if(!$(k).contains(e.target))$(k).open=false})
+document.addEventListener('click',e=>{for(const k of ['layers','legend','siteMenu'])if(!$(k).contains(e.target))$(k).open=false})

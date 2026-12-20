@@ -66,13 +66,11 @@ function placeLayers(){
   label('neighbor','countries',15,'#3a4b5c',{filter:kind('neighbor')})
   label('country','countries',compact()?18:22,ink,{filter:kind('country')},
     {'text-letter-spacing':.08,'text-variable-anchor':['center','bottom','top','left','right']})
-  layer('events','circle','events',{'circle-radius':6,'circle-color':'#b53922',
-    'circle-stroke-color':'white','circle-stroke-width':2})
 }
 function installLayers(){
   map.addSource('land',geo(collection(atlas.land.map(g=>feature(g)))))
   layer('land','fill','land',{'fill-color':'#fff','fill-outline-color':'#83bddc'})
-  for(const id of ['states','countries','places','events','sites'])map.addSource(id,geo(collection([])))
+  for(const id of ['states','countries','places','sites'])map.addSource(id,geo(collection([])))
   layer('realm','fill','states',{'fill-color':['get','tint'],'fill-opacity':byKind('neighbor',.055,.145)})
   layer('border','line','states',{'line-color':byKind('neighbor','#84969e',['get','tint']),
     'line-width':byKind('neighbor',.8,1.45),'line-opacity':.72})
@@ -80,9 +78,10 @@ function installLayers(){
   waterLayers()
   placeLayers()
   siteLayers()
+  installEvents()
 }
 const groups={
   政权疆域:['realm','border','country','neighbor'],山地阴影:['overview','relief'],
   河流湖泊:['lakes','rivers'],城址复原:['walls','outlines','gates','siteNames','gateNames'],
-  纪事地点:['events'],都城:['capital','capitalName'],城邑:['city','cityName'],关隘:['pass','passName']
+  历史事件:['events','clusters'],都城:['capital','capitalName'],城邑:['city','cityName'],关隘:['pass','passName']
 }

@@ -30,4 +30,17 @@ function recentYears(build,limit=12){
     return value
   }
 }
-if(typeof module!=='undefined')module.exports={waters,historicalView,recentYears}
+// A period map is approximate. This is a geographic hint, not proof of control.
+function containsPoint(shape,[x,y]){
+  function inside(ring){
+    let odd=false
+    for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+      const [a,b]=ring[i],[c,d]=ring[j]
+      if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)odd=!odd
+    }
+    return odd
+  }
+  const polygons=shape.type==='Polygon'?[shape.coordinates]:shape.coordinates
+  return polygons.some(([outer,...holes])=>inside(outer)&&!holes.some(inside))
+}
+if(typeof module!=='undefined')module.exports={containsPoint,waters,historicalView,recentYears}

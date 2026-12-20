@@ -13,7 +13,7 @@ test('replay and expiry',()=>{
  assert.equal(snapshot(actions,-205,1).size,0)
 })
 const atlas=require('./web/data/atlas')
-const scenes=require('./web/data/events')
+const {events:scenes,places}=require('./web/data/events')
 const {periodAt,siteAt,visibleAt}=require('./web/calendar')
 test('complete chronological coverage and layer limits',()=>{
  const frames=new Set()
@@ -39,14 +39,17 @@ test('place labels have volume matches',()=>{
   }
  }
 })
-test('only selected actions reach the map',()=>{
- assert.equal(scenes.flatMap(s=>s.steps).length,41)
+test('original Qin-Han records retain their reviewed actions and dates',()=>{
+ const ids='chen-wang liu-rise feng-fight enter-xianyang hangu-fall hongmen-feast pengcheng-battle jingxing-battle xingyang-defense nangong hanxin-arrest return-pei wall-start wall-resume enter-weiyang'.split(' ')
+ const reviewed=ids.map(id=>scenes.find(s=>s.id===id))
+ assert.ok(reviewed.every(Boolean))
+ assert.equal(reviewed.flatMap(s=>s.steps).length,41)
  assert.ok(!/sources|quote|\.md|episode/.test(JSON.stringify(scenes)))
- const gate=scenes.find(s=>s.place==='函谷关')
+ const gate=reviewed.find(s=>s.id==='hangu-fall')
  assert.notEqual(gate.steps[0].controlAfter,gate.steps.at(-1).controlAfter)
- assert.equal(scenes.find(s=>s.title==='彭城之战').year,-205)
- assert.equal(scenes.find(s=>s.place==='荥阳').year,-204)
- assert.ok(scenes.every((s,i)=>s.volume>=7&&s.volume<=13&&s.coord.every(Number.isFinite)&&(!i||scenes[i-1].year<=s.year)))
+ assert.equal(reviewed.find(s=>s.id==='pengcheng-battle').year,-205)
+ assert.equal(reviewed.find(s=>s.id==='xingyang-defense').year,-204)
+ assert.ok(reviewed.every(s=>s.reference.volume>=7&&s.reference.volume<=13&&s.placeIds.every(k=>places[k].coord.every(Number.isFinite))))
 })
 test('city outlines: closed rings, chronology and matching browser exports',()=>{
  const fs=require('node:fs')
@@ -104,4 +107,32 @@ test('static preview contains all referenced scripts and style sheets',()=>{
  }
  assert.match(html,/maplibre-gl\.js/)
  assert.doesNotMatch(html,/leaflet/i)
+})
+
+test('published chronicle has stable keys, icons and valid links',()=>{
+ const {icons,emblem}=require('./web/events-ui')
+ assert.deepEqual(require('./scripts/chronicle.json'),require('./web/data/events'))
+ assert.deepEqual(Object.keys(icons),require('./scripts/chronicle.schema.json').$defs.event.properties.type.enum)
+ assert.equal(new Set(scenes.map(s=>s.id)).size,scenes.length)
+ for(const s of scenes){
+   assert.match(emblem(s.type),/<path d="M/)
+   assert.ok(s.placeIds.every(k=>places[k]))
+ }
+})
+test('event grouping keeps unknown locations off the map and ranks the main icon',()=>{
+ const {groupEvents}=require('./web/events-ui')
+ const s=scenes.find(s=>s.id==='pengcheng-battle')
+ const list=[{...s,importance:2},s,{...s,placeIds:[]},{...s,type:'court'}]
+ const grouped=groupEvents(list,places,1,['军事'])
+ assert.equal(grouped.size,1)
+ assert.equal(grouped.get(s.placeIds[0])[0],s)
+ assert.equal(grouped.get(s.placeIds[0]).length,2)
+ assert.equal(groupEvents(list,places,4,['军事']).get(s.placeIds[0]).length,1)
+})
+test('period polygons respect interior holes',()=>{
+ const {containsPoint}=require('./web/geography')
+ const shape={type:'Polygon',coordinates:[[[0,0],[4,0],[4,4],[0,4],[0,0]],[[1,1],[2,1],[2,2],[1,2],[1,1]]]}
+ assert.ok(containsPoint(shape,[3,3]))
+ assert.ok(!containsPoint(shape,[1.5,1.5]))
+ assert.ok(!containsPoint(shape,[5,5]))
 })
